@@ -213,3 +213,9 @@
   .activityCard,
   .coverImage { transition: none; }
 }
+.activityMeta {
+  margin: 0 0 6px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.85rem;
+  font-weight: 700;
+}

@@ -56,20 +56,20 @@ model CentroTuristico {
 }
 
 model Receta {
-  id                 Int      @id @default(autoincrement())
-  nombre             String
-  slug               String   @unique
-  categoria          String
-  descripcion        String   @db.Text
-  tiempoPreparacion  String?
-  porciones          Int?
-  ingredientes       Json     @default("[]")
-  preparacion        Json     @default("[]")
-  imagenUrl          String?
-  imagenPublicId     String?
-  publicado          Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                Int      @id @default(autoincrement())
+  nombre            String
+  slug              String   @unique
+  categoria         String
+  descripcion       String   @db.Text
+  tiempoPreparacion String?
+  porciones         Int?
+  ingredientes      Json     @default("[]")
+  preparacion       Json     @default("[]")
+  imagenUrl         String?
+  imagenPublicId    String?
+  publicado         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@index([publicado])
   @@index([nombre])
@@ -107,4 +107,78 @@ model Historia {
 
   @@index([publicado])
   @@index([titulo])
+}
+
+// ── Secciones de la web con orden (panel /admin/secciones) ──
+
+model Experiencia {
+  id        Int      @id @default(autoincrement())
+  icono     String
+  titulo    String
+  texto     String
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Consejo {
+  id        Int      @id @default(autoincrement())
+  texto     String
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// SIN USO: las tarjetas de /fiestas ahora salen del módulo Fiestas. Se deja la tabla
+// para no borrar datos si ya se había migrado.
+model Actividad {
+  id          Int      @id @default(autoincrement())
+  imagen      String
+  titulo      String
+  descripcion String
+  orden       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Momento {
+  id          Int      @id @default(autoincrement())
+  titulo      String
+  descripcion String
+  orden       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SeccionHistoria {
+  id        Int      @id @default(autoincrement())
+  titulo    String
+  parrafos  String[]
+  imagen    String
+  imagenAlt String   @default("")
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LineaTiempo {
+  id        Int      @id @default(autoincrement())
+  periodo   String
+  titulo    String
+  texto     String
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cultura {
+  id        Int      @id @default(autoincrement())
+  periodo   String
+  titulo    String
+  imagen    String
+  imagenAlt String   @default("")
+  texto     String
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
