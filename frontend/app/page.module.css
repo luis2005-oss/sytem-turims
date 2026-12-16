@@ -9,6 +9,21 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
+}
+
+/* Foto de fondo (next/image) */
+.fondo {
+    z-index: -2;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* Degradados oscuros encima de la foto, para que el texto se lea */
+.main::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background-image:
         linear-gradient(90deg,
             rgba(0, 0, 0, 0.72) 0%,
@@ -17,11 +32,7 @@
         linear-gradient(0deg,
             rgba(0, 0, 0, 0.28),
             transparent 45%,
-            rgba(0, 0, 0, 0.12)),
-        url("/fondocelendin.png");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+            rgba(0, 0, 0, 0.12));
 }
 
 /* CONTENIDO */

@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BotonSalir from "./BotonSalir";
+import { revalidarPublico } from "./revalidar";
 import styles from "./admin.module.css";
 
 const MODULOS = {
@@ -69,16 +72,24 @@ export default function AdminContenido({ admin }) {
   const [subiendoImagen, setSubiendoImagen] = useState(false);
 
   const config = MODULOS[modulo];
-  const totalPublicados = useMemo(() => registros.filter((item) => item.publicado).length, [registros]);
+  const totalPublicados = useMemo(
+    () => registros.filter((item) => item.publicado).length,
+    [registros],
+  );
 
   const cargar = useCallback(async () => {
     setCargando(true);
     setError("");
     try {
-      const query = busqueda.trim() ? `?buscar=${encodeURIComponent(busqueda.trim())}` : "";
-      const respuesta = await fetch(`/api/admin/contenido/${modulo}${query}`, { cache: "no-store" });
+      const query = busqueda.trim()
+        ? `?buscar=${encodeURIComponent(busqueda.trim())}`
+        : "";
+      const respuesta = await fetch(`/api/admin/contenido/${modulo}${query}`, {
+        cache: "no-store",
+      });
       const datos = await respuesta.json();
-      if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el contenido.");
+      if (!respuesta.ok)
+        throw new Error(datos.error || "No se pudo cargar el contenido.");
       setRegistros(datos.data || []);
     } catch (err) {
       setError(err.message || "Error de conexión con el servidor.");
@@ -88,7 +99,10 @@ export default function AdminContenido({ admin }) {
   }, [modulo, busqueda]);
 
   useEffect(() => {
-    cargar();
+    // Se espera un instante antes de pedir los datos: así no se consulta al servidor
+    // en cada tecla de la búsqueda y setState se llama desde un callback, no dentro del efecto.
+    const temporizador = setTimeout(cargar, 250);
+    return () => clearTimeout(temporizador);
   }, [cargar]);
 
   async function subirImagen(archivo) {
@@ -105,9 +119,12 @@ export default function AdminContenido({ admin }) {
     setSubiendoImagen(true);
     setError("");
     try {
-      const firmaRespuesta = await fetch("/api/admin/cloudinary/signature", { method: "POST" });
+      const firmaRespuesta = await fetch("/api/admin/cloudinary/signature", {
+        method: "POST",
+      });
       const firma = await firmaRespuesta.json();
-      if (!firmaRespuesta.ok) throw new Error(firma.error || "No se pudo preparar la subida.");
+      if (!firmaRespuesta.ok)
+        throw new Error(firma.error || "No se pudo preparar la subida.");
 
       const datos = new FormData();
       datos.append("file", archivo);
@@ -116,12 +133,18 @@ export default function AdminContenido({ admin }) {
       datos.append("folder", firma.folder);
       datos.append("signature", firma.signature);
 
-      const subida = await fetch(`https://api.cloudinary.com/v1_1/${firma.cloudName}/image/upload`, {
-        method: "POST",
-        body: datos,
-      });
+      const subida = await fetch(
+        `https://api.cloudinary.com/v1_1/${firma.cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: datos,
+        },
+      );
       const imagen = await subida.json();
-      if (!subida.ok) throw new Error(imagen.error?.message || "Cloudinary no pudo subir la imagen.");
+      if (!subida.ok)
+        throw new Error(
+          imagen.error?.message || "Cloudinary no pudo subir la imagen.",
+        );
 
       setFormulario((actual) => ({
         ...actual,
@@ -161,10 +184,14 @@ export default function AdminContenido({ admin }) {
     if (modulo === "recetas") {
       for (const campo of ["ingredientes", "preparacion"]) {
         if (typeof payload[campo] === "string") {
-          payload[campo] = payload[campo].split("\n").map((linea) => linea.trim()).filter(Boolean);
+          payload[campo] = payload[campo]
+            .split("\n")
+            .map((linea) => linea.trim())
+            .filter(Boolean);
         }
       }
-      if (payload.porciones === "" || payload.porciones == null) delete payload.porciones;
+      if (payload.porciones === "" || payload.porciones == null)
+        delete payload.porciones;
       else payload.porciones = Number(payload.porciones);
     }
 
@@ -184,6 +211,7 @@ export default function AdminContenido({ admin }) {
       if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar.");
       setFormulario(null);
       setMensaje(datos.message || "Cambios guardados.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al guardar.");
@@ -193,14 +221,23 @@ export default function AdminContenido({ admin }) {
   }
 
   async function eliminar(item) {
-    if (!window.confirm(`¿Seguro que deseas eliminar "${item.nombre || item.titulo}"?`)) return;
+    if (
+      !window.confirm(
+        `¿Seguro que deseas eliminar "${item.nombre || item.titulo}"?`,
+      )
+    )
+      return;
     setError("");
     setMensaje("");
     try {
-      const respuesta = await fetch(`/api/admin/contenido/${modulo}/${item.id}`, { method: "DELETE" });
+      const respuesta = await fetch(
+        `/api/admin/contenido/${modulo}/${item.id}`,
+        { method: "DELETE" },
+      );
       const datos = await respuesta.json();
       if (!respuesta.ok) throw new Error(datos.error || "No se pudo eliminar.");
       setMensaje(datos.message || "Contenido eliminado.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al eliminar.");
@@ -209,13 +246,18 @@ export default function AdminContenido({ admin }) {
 
   async function alternarPublicacion(item) {
     try {
-      const respuesta = await fetch(`/api/admin/contenido/${modulo}/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicado: !item.publicado }),
-      });
+      const respuesta = await fetch(
+        `/api/admin/contenido/${modulo}/${item.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicado: !item.publicado }),
+        },
+      );
       const datos = await respuesta.json();
-      if (!respuesta.ok) throw new Error(datos.error || "No se pudo cambiar la publicación.");
+      if (!respuesta.ok)
+        throw new Error(datos.error || "No se pudo cambiar la publicación.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al actualizar.");
@@ -231,18 +273,46 @@ export default function AdminContenido({ admin }) {
             <h1>Bienvenido, {admin.nombre}</h1>
             <p>Gestiona la información que se muestra en el sitio turístico.</p>
           </div>
-          <BotonSalir />
+          <div className={styles.accionesEncabezadoAdmin}>
+            <Link
+              href="/"
+              className={styles.botonVolver}
+              aria-label="Volver al inicio"
+            >
+              Volver
+            </Link>
+            <BotonSalir />
+          </div>
         </header>
 
         <section className={styles.resumenAdmin}>
-          <div><span>Módulo actual</span><strong>{config.titulo}</strong></div>
-          <div><span>Registros encontrados</span><strong>{registros.length}</strong></div>
-          <div><span>Publicados</span><strong>{totalPublicados}</strong></div>
+          <div>
+            <span>Módulo actual</span>
+            <strong>{config.titulo}</strong>
+          </div>
+          <div>
+            <span>Registros encontrados</span>
+            <strong>{registros.length}</strong>
+          </div>
+          <div>
+            <span>Publicados</span>
+            <strong>{totalPublicados}</strong>
+          </div>
         </section>
 
         <nav className={styles.modulosAdmin} aria-label="Módulos de contenido">
           {Object.entries(MODULOS).map(([key, item]) => (
-            <button key={key} type="button" className={modulo === key ? styles.moduloActivo : ""} onClick={() => { setModulo(key); setFormulario(null); setMensaje(""); setError(""); }}>
+            <button
+              key={key}
+              type="button"
+              className={modulo === key ? styles.moduloActivo : ""}
+              onClick={() => {
+                setModulo(key);
+                setFormulario(null);
+                setMensaje("");
+                setError("");
+              }}
+            >
               {item.titulo}
             </button>
           ))}
@@ -250,11 +320,25 @@ export default function AdminContenido({ admin }) {
 
         <section className={styles.gestionAdmin}>
           <div className={styles.gestionCabecera}>
-            <div><h2>{config.titulo}</h2><p>Agrega, modifica o controla la publicación del contenido.</p></div>
-            <button type="button" className={styles.botonPrimario} onClick={abrirNuevo}>+ Nuevo registro</button>
+            <div>
+              <h2>{config.titulo}</h2>
+              <p>Agrega, modifica o controla la publicación del contenido.</p>
+            </div>
+            <button
+              type="button"
+              className={styles.botonPrimario}
+              onClick={abrirNuevo}
+            >
+              + Nuevo registro
+            </button>
           </div>
 
-          <input className={styles.busquedaAdmin} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={`Buscar en ${config.titulo.toLowerCase()}...`} />
+          <input
+            className={styles.busquedaAdmin}
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder={`Buscar en ${config.titulo.toLowerCase()}...`}
+          />
 
           {mensaje && <p className={styles.mensajeAdmin}>{mensaje}</p>}
           {error && <p className={styles.errorAdmin}>{error}</p>}
@@ -262,21 +346,55 @@ export default function AdminContenido({ admin }) {
           {formulario && (
             <form className={styles.formAdmin} onSubmit={guardar}>
               <div className={styles.gestionCabecera}>
-                <h3>{formulario.id ? "Editar contenido" : `Agregar ${config.singular}`}</h3>
-                <button type="button" className={styles.botonCerrar} onClick={() => setFormulario(null)}>Cerrar</button>
+                <h3>
+                  {formulario.id
+                    ? "Editar contenido"
+                    : `Agregar ${config.singular}`}
+                </h3>
+                <button
+                  type="button"
+                  className={styles.botonCerrar}
+                  onClick={() => setFormulario(null)}
+                >
+                  Cerrar
+                </button>
               </div>
               <div className={styles.camposAdmin}>
                 {config.campos.map(([campo, etiqueta, tipo, requerido]) => {
-                  const valor = campo === "ingredientes" || campo === "preparacion"
-                    ? Array.isArray(formulario[campo]) ? formulario[campo].join("\n") : formulario[campo] || ""
-                    : formulario[campo] ?? "";
+                  const valor =
+                    campo === "ingredientes" || campo === "preparacion"
+                      ? Array.isArray(formulario[campo])
+                        ? formulario[campo].join("\n")
+                        : formulario[campo] || ""
+                      : (formulario[campo] ?? "");
                   return (
-                    <label key={campo} className={tipo === "textarea" || tipo === "list" ? styles.campoCompleto : ""}>
-                      <span>{etiqueta}{requerido ? " *" : ""}</span>
+                    <label
+                      key={campo}
+                      className={
+                        tipo === "textarea" || tipo === "list"
+                          ? styles.campoCompleto
+                          : ""
+                      }
+                    >
+                      <span>
+                        {etiqueta}
+                        {requerido ? " *" : ""}
+                      </span>
                       {tipo === "textarea" || tipo === "list" ? (
-                        <textarea required={Boolean(requerido)} rows={tipo === "list" ? 4 : 5} value={valor} onChange={(e) => cambiarCampo(campo, e.target.value)} />
+                        <textarea
+                          required={Boolean(requerido)}
+                          rows={tipo === "list" ? 4 : 5}
+                          value={valor}
+                          onChange={(e) => cambiarCampo(campo, e.target.value)}
+                        />
                       ) : (
-                        <input required={Boolean(requerido)} type={tipo} min={tipo === "number" ? "1" : undefined} value={valor} onChange={(e) => cambiarCampo(campo, e.target.value)} />
+                        <input
+                          required={Boolean(requerido)}
+                          type={tipo}
+                          min={tipo === "number" ? "1" : undefined}
+                          value={valor}
+                          onChange={(e) => cambiarCampo(campo, e.target.value)}
+                        />
                       )}
                     </label>
                   );
@@ -285,36 +403,128 @@ export default function AdminContenido({ admin }) {
               <div className={styles.subidaImagenAdmin}>
                 <label>
                   <span>Subir imagen a Cloudinary</span>
-                  <input type="file" accept="image/*" disabled={subiendoImagen} onChange={(e) => subirImagen(e.target.files?.[0])} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={subiendoImagen}
+                    onChange={(e) => subirImagen(e.target.files?.[0])}
+                  />
                 </label>
-                <small>{subiendoImagen ? "Subiendo imagen..." : "Formatos de imagen admitidos. Tamaño máximo: 8 MB."}</small>
-                {formulario.imagenUrl && <div className={styles.previsualizacionImagen}>
-                  <img src={formulario.imagenUrl} alt="Vista previa del contenido" />
-                  <button type="button" onClick={() => setFormulario((actual) => ({ ...actual, imagenUrl: "", imagenPublicId: "" }))}>Quitar imagen</button>
-                </div>}
+                <small>
+                  {subiendoImagen
+                    ? "Subiendo imagen..."
+                    : "Formatos de imagen admitidos. Tamaño máximo: 8 MB."}
+                </small>
+                {formulario.imagenUrl && (
+                  <div className={styles.previsualizacionImagen}>
+                    <Image
+                      src={formulario.imagenUrl}
+                      alt="Vista previa del contenido"
+                      width={110}
+                      height={82}
+                      unoptimized
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormulario((actual) => ({
+                          ...actual,
+                          imagenUrl: "",
+                          imagenPublicId: "",
+                        }))
+                      }
+                    >
+                      Quitar imagen
+                    </button>
+                  </div>
+                )}
               </div>
-              <label className={styles.checkPublicar}><input type="checkbox" checked={Boolean(formulario.publicado)} onChange={(e) => cambiarCampo("publicado", e.target.checked)} /> Publicar en el sitio web</label>
-              <button className={styles.botonPrimario} type="submit" disabled={guardando}>{guardando ? "Guardando..." : "Guardar contenido"}</button>
+              <label className={styles.checkPublicar}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(formulario.publicado)}
+                  onChange={(e) => cambiarCampo("publicado", e.target.checked)}
+                />{" "}
+                Publicar en el sitio web
+              </label>
+              <button
+                className={styles.botonPrimario}
+                type="submit"
+                disabled={guardando}
+              >
+                {guardando ? "Guardando..." : "Guardar contenido"}
+              </button>
             </form>
           )}
 
-          {cargando ? <p className={styles.estadoAdmin}>Cargando registros...</p> : registros.length === 0 ? (
-            <p className={styles.estadoAdmin}>Todavía no hay registros en este módulo. Puedes agregar el primero.</p>
+          {cargando ? (
+            <div
+              className={styles.cargaAdmin}
+              role="status"
+              aria-label="Cargando recursos"
+            >
+              <span className={styles.spinnerAdmin} aria-hidden="true" />
+            </div>
+          ) : registros.length === 0 ? (
+            <p className={styles.estadoAdmin}>
+              Todavía no hay registros en este módulo. Puedes agregar el
+              primero.
+            </p>
           ) : (
             <div className={styles.tablaContenedor}>
               <table className={styles.tablaAdmin}>
-                <thead><tr><th>Contenido</th><th>Estado</th><th>Actualizado</th><th>Acciones</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Contenido</th>
+                    <th>Estado</th>
+                    <th>Actualizado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {registros.map((item) => (
                     <tr key={item.id}>
-                      <td><strong>{item.nombre || item.titulo}</strong><small>{item.slug}</small></td>
-                      <td><span className={item.publicado ? styles.estadoPublicado : styles.estadoBorrador}>{item.publicado ? "Publicado" : "Borrador"}</span></td>
-                      <td>{new Date(item.updatedAt).toLocaleDateString("es-PE")}</td>
-                      <td><div className={styles.accionesAdmin}>
-                        <button type="button" onClick={() => abrirEdicion(item)}>Editar</button>
-                        <button type="button" onClick={() => alternarPublicacion(item)}>{item.publicado ? "Ocultar" : "Publicar"}</button>
-                        <button type="button" className={styles.botonEliminar} onClick={() => eliminar(item)}>Eliminar</button>
-                      </div></td>
+                      <td>
+                        <strong>{item.nombre || item.titulo}</strong>
+                        <small>{item.slug}</small>
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            item.publicado
+                              ? styles.estadoPublicado
+                              : styles.estadoBorrador
+                          }
+                        >
+                          {item.publicado ? "Publicado" : "Borrador"}
+                        </span>
+                      </td>
+                      <td>
+                        {new Date(item.updatedAt).toLocaleDateString("es-PE")}
+                      </td>
+                      <td>
+                        <div className={styles.accionesAdmin}>
+                          <button
+                            type="button"
+                            onClick={() => abrirEdicion(item)}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => alternarPublicacion(item)}
+                          >
+                            {item.publicado ? "Ocultar" : "Publicar"}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.botonEliminar}
+                            onClick={() => eliminar(item)}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

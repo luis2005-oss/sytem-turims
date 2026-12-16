@@ -5,6 +5,12 @@ const nextConfig = {
   reactCompiler: true,
   outputFileTracingRoot: process.cwd(),
 
+  // Las fotos optimizadas se guardan en caché 60 días (menos trabajo del servidor al volver a visitar)
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 60,
+  },
+
   // El navegador llama a /api/... y Next lo reenvía al backend (Express).
   // Así la cookie de sesión es del mismo dominio y no hay problemas de CORS.
   async rewrites() {

@@ -1,24 +1,28 @@
 import Image from "next/image";
 import styles from "./Lugares.module.css";
 import { lugares } from "../data/lugaresData";
+import { obtenerPublico } from "@/lib/publico";
+
+// Las fotos del sitio se optimizan (WebP y tamaño justo); solo las URL externas se dejan tal cual
+const esRemota = (src) => /^https?:\/\//.test(String(src || ""));
 
 export default async function Lugares() {
   let lugaresPublicados = [];
   let totalAdministrados = 0;
-  try {
-    const respuesta = await fetch(`${process.env.BACKEND_URL || "http://localhost:4000"}/api/public/contenido/centros-turisticos`, { cache: "no-store" });
-    if (respuesta.ok) {
-      const contenido = await respuesta.json();
-      lugaresPublicados = contenido.data || [];
-      totalAdministrados = contenido.total || 0;
-    }
-  } catch {}
-  const combinados = totalAdministrados > 0
-    ? lugaresPublicados.map((lugar) => ({
-        ...lugar,
-        imagen: lugar.imagenUrl || "/turismo/01-plaza-de-armas.jpg",
-      }))
-    : lugares;
+  const contenido = await obtenerPublico(
+    "/api/public/contenido/centros-turisticos",
+  );
+  if (contenido) {
+    lugaresPublicados = contenido.data || [];
+    totalAdministrados = contenido.total || 0;
+  }
+  const combinados =
+    totalAdministrados > 0
+      ? lugaresPublicados.map((lugar) => ({
+          ...lugar,
+          imagen: lugar.imagenUrl || "/turismo/01-plaza-de-armas.jpg",
+        }))
+      : lugares;
   return (
     <section id="lugares" className={styles.placesSection}>
       <div className={styles.container}>
@@ -41,7 +45,7 @@ export default async function Lugares() {
                   fill
                   sizes="(max-width: 700px) 100vw, (max-width: 1050px) 50vw, 33vw"
                   className={styles.coverImage}
-                  unoptimized
+                  unoptimized={esRemota(lugar.imagenUrl || lugar.imagen)}
                 />
 
                 <span className={styles.cardNumber}>

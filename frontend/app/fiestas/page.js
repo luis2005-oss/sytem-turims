@@ -7,6 +7,9 @@ import Actividades from "./components/Actividades";
 import Timeline from "./components/TimeLine";
 import Cta from "./components/Cta";
 
+// Se regenera sola cada 30 s (y al instante cuando el admin guarda un cambio)
+export const revalidate = 30;
+
 export const metadata = {
   title: "Fiestas Patronales de Celendín",
   description:
@@ -21,7 +24,10 @@ export default function FiestasPage() {
       <Actividades />
       <Timeline />
       <Cta />
-      <ContenidoPublicado tipo="fiestas" titulo="Más celebraciones y tradiciones" />
+      <ContenidoPublicado
+        tipo="fiestas"
+        titulo="Más celebraciones y tradiciones"
+      />
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import "./globals.css";
 import Navbar from "./navbar/Navbar";
+import Footer from "./footer/Footer";
 
 export const metadata = {
   title: {
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
       <body>
         <Navbar />
         {children}
+        <Footer />
       </body>
     </html>
   );

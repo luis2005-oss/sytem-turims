@@ -5,6 +5,8 @@ import Lugares from "./components/Lugares";
 import Consejos from "./components/Consejos";
 import Cta from "./components/Cta";
 
+export const revalidate = 30;
+
 export default function Turismo() {
   return (
     <main className={styles.page}>
