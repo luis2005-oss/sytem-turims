@@ -139,8 +139,7 @@ function prepararDatos(body, recurso, esActualizacion = false) {
 }
 
 function responderError(res, error) {
-  // Mostrar el error real en la terminal del backend
-  console.error("ERROR EN CONTENIDO:", error);
+  console.error("[contenido] Error en operación de base de datos:", error);
 
   if (error.code === "P2002") {
     return res.status(409).json({
@@ -154,15 +153,15 @@ function responderError(res, error) {
     });
   }
 
-  // Mostrar detalles durante el desarrollo
-  const mensaje =
-    process.env.NODE_ENV !== "production"
-      ? error.message
-      : "Ocurrió un error al procesar el contenido.";
+  // Los errores de validación (con status) se muestran siempre.
+  // Los demás solo muestran el detalle fuera de producción.
+  const mostrarDetalle = error.status || process.env.NODE_ENV !== "production";
 
-  return res.status(error.status || 500).json({
-    error: mensaje,
-  });
+  const mensaje = mostrarDetalle
+    ? error.message || "Error desconocido al procesar el contenido."
+    : "Ocurrió un error al procesar el contenido.";
+
+  return res.status(error.status || 500).json({ error: mensaje });
 }
 
 export async function listarContenido(req, res) {
