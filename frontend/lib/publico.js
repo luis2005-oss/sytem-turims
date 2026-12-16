@@ -6,7 +6,9 @@
 //   y el cambio se ve de inmediato.
 // - Si el backend no responde en 3 s se usa el contenido de respaldo, así la página
 //   nunca se queda esperando.
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:4000");
 
 export const SEGUNDOS_CACHE = 30;
 export const ETIQUETA_CONTENIDO = "contenido";

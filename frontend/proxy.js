@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 //   2) si no, ¿hay refresh token para renovarlo?      -> /api/auth/refresh
 // Así el administrador no tiene que volver a loguearse cada 15 minutos.
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:4000");
 const COOKIE_ACCESO = "admin_session";
 const COOKIE_REFRESH = "admin_refresh";
 
