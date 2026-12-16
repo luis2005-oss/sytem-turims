@@ -109,8 +109,6 @@ model Historia {
   @@index([titulo])
 }
 
-// ── Secciones de la web con orden (panel /admin/secciones) ──
-
 model Experiencia {
   id        Int      @id @default(autoincrement())
   icono     String

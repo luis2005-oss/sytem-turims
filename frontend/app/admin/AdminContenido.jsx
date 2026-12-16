@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import BotonSalir from "./BotonSalir";
-import CampoLista from "./componentes/CampoLista";
+import { revalidarPublico } from "./revalidar";
 import styles from "./admin.module.css";
 
 const MODULOS = {
@@ -24,12 +25,12 @@ const MODULOS = {
     singular: "receta",
     campos: [
       ["nombre", "Nombre del plato", "text", true],
-      ["categoria", "Categoría", "categoria", true],
+      ["categoria", "Categoría", "text", true],
       ["descripcion", "Descripción", "textarea", true],
       ["tiempoPreparacion", "Tiempo de preparación", "text"],
       ["porciones", "Porciones", "number"],
-      ["ingredientes", "Ingredientes", "list", true],
-      ["preparacion", "Preparación (paso a paso)", "list", true],
+      ["ingredientes", "Ingredientes (uno por línea)", "list"],
+      ["preparacion", "Preparación (un paso por línea)", "list"],
       ["imagenUrl", "URL de imagen", "url"],
     ],
   },
@@ -59,26 +60,6 @@ const MODULOS = {
 
 const VACIO = { publicado: false };
 
-// Categorías de recetas que siempre aparecen; el admin puede agregar más desde el formulario.
-const CATEGORIAS_BASE = ["Desayuno", "Almuerzo", "Cena", "Postre", "Bebidas"];
-
-// Cómo se muestran las listas (ingredientes y pasos) en el formulario
-const LISTAS = {
-  ingredientes: {
-    itemEtiqueta: "Ingrediente",
-    placeholder: "Ej: 2 tazas de harina",
-    maxItems: 60,
-  },
-  preparacion: { itemEtiqueta: "Paso", multilinea: true, maxItems: 40 },
-};
-
-const sinTildes = (texto) =>
-  String(texto)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-
 export default function AdminContenido({ admin }) {
   const [modulo, setModulo] = useState("centros-turisticos");
   const [registros, setRegistros] = useState([]);
@@ -89,8 +70,6 @@ export default function AdminContenido({ admin }) {
   const [formulario, setFormulario] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [subiendoImagen, setSubiendoImagen] = useState(false);
-  const [categoriasUsadas, setCategoriasUsadas] = useState([]);
-  const [categoriaNueva, setCategoriaNueva] = useState(false);
 
   const config = MODULOS[modulo];
   const totalPublicados = useMemo(
@@ -112,13 +91,6 @@ export default function AdminContenido({ admin }) {
       if (!respuesta.ok)
         throw new Error(datos.error || "No se pudo cargar el contenido.");
       setRegistros(datos.data || []);
-      if (modulo === "recetas") {
-        // Recuerda las categorías que ya usan las recetas para ofrecerlas en la lista
-        const usadas = (datos.data || [])
-          .map((r) => r.categoria)
-          .filter(Boolean);
-        setCategoriasUsadas((previas) => [...new Set([...previas, ...usadas])]);
-      }
     } catch (err) {
       setError(err.message || "Error de conexión con el servidor.");
     } finally {
@@ -127,7 +99,10 @@ export default function AdminContenido({ admin }) {
   }, [modulo, busqueda]);
 
   useEffect(() => {
-    cargar();
+    // Se espera un instante antes de pedir los datos: así no se consulta al servidor
+    // en cada tecla de la búsqueda y setState se llama desde un callback, no dentro del efecto.
+    const temporizador = setTimeout(cargar, 250);
+    return () => clearTimeout(temporizador);
   }, [cargar]);
 
   async function subirImagen(archivo) {
@@ -186,13 +161,11 @@ export default function AdminContenido({ admin }) {
 
   function abrirNuevo() {
     setFormulario({ id: null, ...VACIO });
-    setCategoriaNueva(false);
     setMensaje("");
   }
 
   function abrirEdicion(item) {
     setFormulario({ ...item });
-    setCategoriaNueva(false);
     setMensaje("");
   }
 
@@ -210,24 +183,13 @@ export default function AdminContenido({ admin }) {
     delete payload.id;
     if (modulo === "recetas") {
       for (const campo of ["ingredientes", "preparacion"]) {
-        const lista = Array.isArray(payload[campo]) ? payload[campo] : [];
-        payload[campo] = lista
-          .map((linea) => String(linea).trim())
-          .filter(Boolean);
+        if (typeof payload[campo] === "string") {
+          payload[campo] = payload[campo]
+            .split("\n")
+            .map((linea) => linea.trim())
+            .filter(Boolean);
+        }
       }
-      if (
-        payload.ingredientes.length === 0 ||
-        payload.preparacion.length === 0
-      ) {
-        setError("Agrega al menos un ingrediente y un paso de preparación.");
-        setGuardando(false);
-        return;
-      }
-      // Si escribió una categoría que ya existe (otra mayúscula o sin tilde), usa la existente
-      const existente = opcionesCategoria.find(
-        (c) => sinTildes(c) === sinTildes(payload.categoria || ""),
-      );
-      payload.categoria = (existente ?? String(payload.categoria || "")).trim();
       if (payload.porciones === "" || payload.porciones == null)
         delete payload.porciones;
       else payload.porciones = Number(payload.porciones);
@@ -249,6 +211,7 @@ export default function AdminContenido({ admin }) {
       if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar.");
       setFormulario(null);
       setMensaje(datos.message || "Cambios guardados.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al guardar.");
@@ -274,6 +237,7 @@ export default function AdminContenido({ admin }) {
       const datos = await respuesta.json();
       if (!respuesta.ok) throw new Error(datos.error || "No se pudo eliminar.");
       setMensaje(datos.message || "Contenido eliminado.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al eliminar.");
@@ -293,23 +257,12 @@ export default function AdminContenido({ admin }) {
       const datos = await respuesta.json();
       if (!respuesta.ok)
         throw new Error(datos.error || "No se pudo cambiar la publicación.");
+      await revalidarPublico();
       await cargar();
     } catch (err) {
       setError(err.message || "Error al actualizar.");
     }
   }
-
-  const opcionesCategoria = [
-    ...new Map(
-      [
-        ...CATEGORIAS_BASE,
-        ...categoriasUsadas,
-        categoriaNueva ? null : formulario?.categoria,
-      ]
-        .filter(Boolean)
-        .map((c) => [sinTildes(c), c]),
-    ).values(),
-  ];
 
   return (
     <main className={styles.pagina}>
@@ -320,7 +273,16 @@ export default function AdminContenido({ admin }) {
             <h1>Bienvenido, {admin.nombre}</h1>
             <p>Gestiona la información que se muestra en el sitio turístico.</p>
           </div>
-          <BotonSalir />
+          <div className={styles.accionesEncabezadoAdmin}>
+            <Link
+              href="/"
+              className={styles.botonVolver}
+              aria-label="Volver al inicio"
+            >
+              Volver
+            </Link>
+            <BotonSalir />
+          </div>
         </header>
 
         <section className={styles.resumenAdmin}>
@@ -337,14 +299,6 @@ export default function AdminContenido({ admin }) {
             <strong>{totalPublicados}</strong>
           </div>
         </section>
-
-        <Link href="/admin/secciones" className={styles.enlaceSecciones}>
-          <strong>Secciones de la web →</strong>
-          <span>
-            Experiencias, consejos, momentos de las fiestas, historia, línea del
-            tiempo y cultura (con orden).
-          </span>
-        </Link>
 
         <nav className={styles.modulosAdmin} aria-label="Módulos de contenido">
           {Object.entries(MODULOS).map(([key, item]) => (
@@ -407,92 +361,29 @@ export default function AdminContenido({ admin }) {
               </div>
               <div className={styles.camposAdmin}>
                 {config.campos.map(([campo, etiqueta, tipo, requerido]) => {
-                  const titulo = `${etiqueta}${requerido ? " *" : ""}`;
-
-                  if (tipo === "list") {
-                    const items = Array.isArray(formulario[campo])
-                      ? formulario[campo]
-                      : [];
-                    return (
-                      <div
-                        key={campo}
-                        className={`${styles.campoCompleto} ${styles.campoLista}`}
-                        role="group"
-                        aria-label={etiqueta}
-                      >
-                        <span>{titulo}</span>
-                        <CampoLista
-                          id={`campo-${campo}`}
-                          campo={LISTAS[campo]}
-                          valor={items}
-                          onChange={(valor) => cambiarCampo(campo, valor)}
-                        />
-                      </div>
-                    );
-                  }
-
-                  if (tipo === "categoria") {
-                    const actual = formulario[campo] ?? "";
-                    const enLista = opcionesCategoria.some((c) => c === actual);
-                    return (
-                      <label key={campo}>
-                        <span>{titulo}</span>
-                        <select
-                          required={Boolean(requerido)}
-                          value={
-                            categoriaNueva ? "__nueva__" : enLista ? actual : ""
-                          }
-                          onChange={(e) => {
-                            if (e.target.value === "__nueva__") {
-                              setCategoriaNueva(true);
-                              cambiarCampo(campo, "");
-                            } else {
-                              setCategoriaNueva(false);
-                              cambiarCampo(campo, e.target.value);
-                            }
-                          }}
-                        >
-                          <option value="">Selecciona una categoría</option>
-                          {opcionesCategoria.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                          <option value="__nueva__">
-                            + Agregar otra categoría…
-                          </option>
-                        </select>
-                        {categoriaNueva && (
-                          <input
-                            required
-                            type="text"
-                            maxLength={40}
-                            autoFocus
-                            placeholder="Nombre de la nueva categoría (ej: Entrada)"
-                            aria-label="Nueva categoría"
-                            value={actual}
-                            onChange={(e) =>
-                              cambiarCampo(campo, e.target.value)
-                            }
-                          />
-                        )}
-                      </label>
-                    );
-                  }
-
-                  const valor = formulario[campo] ?? "";
+                  const valor =
+                    campo === "ingredientes" || campo === "preparacion"
+                      ? Array.isArray(formulario[campo])
+                        ? formulario[campo].join("\n")
+                        : formulario[campo] || ""
+                      : (formulario[campo] ?? "");
                   return (
                     <label
                       key={campo}
                       className={
-                        tipo === "textarea" ? styles.campoCompleto : ""
+                        tipo === "textarea" || tipo === "list"
+                          ? styles.campoCompleto
+                          : ""
                       }
                     >
-                      <span>{titulo}</span>
-                      {tipo === "textarea" ? (
+                      <span>
+                        {etiqueta}
+                        {requerido ? " *" : ""}
+                      </span>
+                      {tipo === "textarea" || tipo === "list" ? (
                         <textarea
                           required={Boolean(requerido)}
-                          rows={5}
+                          rows={tipo === "list" ? 4 : 5}
                           value={valor}
                           onChange={(e) => cambiarCampo(campo, e.target.value)}
                         />
@@ -526,9 +417,12 @@ export default function AdminContenido({ admin }) {
                 </small>
                 {formulario.imagenUrl && (
                   <div className={styles.previsualizacionImagen}>
-                    <img
+                    <Image
                       src={formulario.imagenUrl}
                       alt="Vista previa del contenido"
+                      width={110}
+                      height={82}
+                      unoptimized
                     />
                     <button
                       type="button"
@@ -564,7 +458,13 @@ export default function AdminContenido({ admin }) {
           )}
 
           {cargando ? (
-            <p className={styles.estadoAdmin}>Cargando registros...</p>
+            <div
+              className={styles.cargaAdmin}
+              role="status"
+              aria-label="Cargando recursos"
+            >
+              <span className={styles.spinnerAdmin} aria-hidden="true" />
+            </div>
           ) : registros.length === 0 ? (
             <p className={styles.estadoAdmin}>
               Todavía no hay registros en este módulo. Puedes agregar el

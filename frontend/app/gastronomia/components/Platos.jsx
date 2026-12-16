@@ -3,27 +3,33 @@ import Link from "next/link";
 import styles from "./Platos.module.css";
 import { platos } from "../data/platosdata";
 import BotonFavorito from "./BotonFavorito";
+import { obtenerPublico } from "@/lib/publico";
+
+// Las fotos del sitio se optimizan (WebP y tamaño justo); solo las URL externas se dejan tal cual
+const esRemota = (src) => /^https?:\/\//.test(String(src || ""));
 
 export default async function Platos() {
   let platosPublicados = [];
   let totalAdministradas = 0;
-  try {
-    const respuesta = await fetch(`${process.env.BACKEND_URL || "http://localhost:4000"}/api/public/contenido/recetas`, { cache: "no-store" });
-    if (respuesta.ok) {
-      const contenido = await respuesta.json();
-      platosPublicados = contenido.data || [];
-      totalAdministradas = contenido.total || 0;
-    }
-  } catch {}
-  const combinados = totalAdministradas > 0
-    ? platosPublicados.map((receta) => ({
-        ...receta,
-        imagen: receta.imagenUrl || "/images/gastronomia/caldo verde.jpg",
-        ingredientes: Array.isArray(receta.ingredientes) ? receta.ingredientes : [],
-        preparacion: Array.isArray(receta.preparacion) ? receta.preparacion : [],
-        lugar: "Celendín",
-      }))
-    : platos;
+  const contenido = await obtenerPublico("/api/public/contenido/recetas");
+  if (contenido) {
+    platosPublicados = contenido.data || [];
+    totalAdministradas = contenido.total || 0;
+  }
+  const combinados =
+    totalAdministradas > 0
+      ? platosPublicados.map((receta) => ({
+          ...receta,
+          imagen: receta.imagenUrl || "/images/gastronomia/caldo verde.jpg",
+          ingredientes: Array.isArray(receta.ingredientes)
+            ? receta.ingredientes
+            : [],
+          preparacion: Array.isArray(receta.preparacion)
+            ? receta.preparacion
+            : [],
+          lugar: "Celendín",
+        }))
+      : platos;
   const lugares = [...new Set(combinados.map((p) => p.lugar || "Celendín"))];
   return (
     <section id="platos" className={styles.seccionPlatos}>
@@ -56,7 +62,7 @@ export default async function Platos() {
                       fill
                       sizes="(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className={styles.imagen}
-                      unoptimized
+                      unoptimized={esRemota(plato.imagenUrl || plato.imagen)}
                     />
 
                     <span className={styles.categoria}>{plato.categoria}</span>

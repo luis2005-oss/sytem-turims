@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import Receta from "../components/Receta";
 import { platos as listaPlatos } from "../data/platosdata";
+import { obtenerPublico } from "@/lib/publico";
+
+// Se regenera sola cada 30 s (y al instante cuando el admin guarda un cambio)
+export const revalidate = 30;
 
 // Los platos no traen "slug" en sus datos, así que se genera a partir del
 // nombre: "Caldo Verde" -> "caldo-verde" (URL: /gastronomia/caldo-verde)
@@ -28,30 +32,32 @@ export default async function RecetaPage({ params }) {
   let plato = indice >= 0 ? platos[indice] : null;
   let registroNoDisponible = false;
 
-  try {
-    const listaRespuesta = await fetch(`${process.env.BACKEND_URL || "http://localhost:4000"}/api/public/contenido/recetas`, { cache: "no-store" });
-    if (listaRespuesta.ok) {
-      const lista = await listaRespuesta.json();
-      if (lista.total > 0) {
-        const respuesta = await fetch(`${process.env.BACKEND_URL || "http://localhost:4000"}/api/public/contenido/recetas/${slug}`, { cache: "no-store" });
-        if (!respuesta.ok) {
-          registroNoDisponible = true;
-        } else {
-          const registro = (await respuesta.json()).data;
-          plato = {
-            ...registro,
-            imagen: registro.imagenUrl || "/images/gastronomia/caldo verde.jpg",
-            ingredientes: Array.isArray(registro.ingredientes) ? registro.ingredientes : [],
-            preparacion: Array.isArray(registro.preparacion) ? registro.preparacion : [],
-          };
-        }
-      }
+  const lista = await obtenerPublico("/api/public/contenido/recetas");
+  if (lista && lista.total > 0) {
+    const detalle = await obtenerPublico(
+      `/api/public/contenido/recetas/${encodeURIComponent(slug)}`,
+    );
+    const registro = detalle?.data;
+    if (!registro) {
+      registroNoDisponible = true;
+    } else {
+      plato = {
+        ...registro,
+        imagen: registro.imagenUrl || "/images/gastronomia/caldo verde.jpg",
+        ingredientes: Array.isArray(registro.ingredientes)
+          ? registro.ingredientes
+          : [],
+        preparacion: Array.isArray(registro.preparacion)
+          ? registro.preparacion
+          : [],
+      };
     }
-  } catch {}
+  }
 
   if (registroNoDisponible || !plato) notFound();
 
-  const anterior = indice >= 0 ? platos[(indice - 1 + platos.length) % platos.length] : plato;
+  const anterior =
+    indice >= 0 ? platos[(indice - 1 + platos.length) % platos.length] : plato;
   const siguiente = indice >= 0 ? platos[(indice + 1) % platos.length] : plato;
   return <Receta plato={plato} anterior={anterior} siguiente={siguiente} />;
 }

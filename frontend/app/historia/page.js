@@ -4,6 +4,9 @@ import SeccionTextoImagen from "./components/SeccionTextoImagen";
 import Timeline from "./components/TimeLine";
 import Cultura from "./components/Cultura";
 
+// Se regenera sola cada 30 s (y al instante cuando el admin guarda un cambio)
+export const revalidate = 30;
+
 export default function Historia() {
   return (
     <>
@@ -45,7 +48,10 @@ export default function Historia() {
 
       <Timeline />
       <Cultura />
-      <ContenidoPublicado tipo="historia" titulo="Más relatos de nuestra historia" />
+      <ContenidoPublicado
+        tipo="historia"
+        titulo="Más relatos de nuestra historia"
+      />
     </>
   );
 }
