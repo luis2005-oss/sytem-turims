@@ -1,4 +1,10 @@
-const BACKEND_URL = process.env.BACKEND_URL;
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === "production" ? null : "http://localhost:4000");
+
+if (!BACKEND_URL) {
+  throw new Error("BACKEND_URL es obligatorio en producción.");
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

@@ -4,9 +4,7 @@ import { actividades as actividadesRespaldo } from "../data/actividadesData";
 
 const BACKEND_URL =
   process.env.BACKEND_URL ||
-  (process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "http://localhost:4000");
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:4000");
 const IMAGEN_POR_DEFECTO = "/images/fiestas/fiestaspatronales.jpg";
 
 // Las tarjetas son las fiestas que el administrador publica en el panel (módulo Fiestas).
