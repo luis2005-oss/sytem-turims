@@ -26,6 +26,58 @@ export function generateStaticParams() {
   return platos.map((plato) => ({ slug: plato.slug }));
 }
 
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  let plato = platos.find((item) => item.slug === slug);
+
+  const lista = await obtenerPublico("/api/public/contenido/recetas");
+  if (lista && lista.total > 0) {
+    const detalle = await obtenerPublico(
+      `/api/public/contenido/recetas/${encodeURIComponent(slug)}`,
+    );
+    if (detalle?.data) plato = detalle.data;
+  }
+
+  if (!plato) {
+    return {
+      title: "Receta no encontrada",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Receta de ${plato.nombre}`;
+  const description =
+    plato.descripcion || `Conoce cómo preparar ${plato.nombre}, un sabor de Celendín.`;
+  const canonical = `/gastronomia/${slug}`;
+  const image = plato.imagenUrl || plato.imagen || "/images/gastronomia/caldo verde.jpg";
+
+  return {
+    title,
+    description,
+    keywords: [
+      plato.nombre,
+      `receta de ${plato.nombre}`,
+      `${plato.nombre} de Celendín`,
+      "comida típica de Celendín",
+      "gastronomía de Celendín",
+    ],
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: "article",
+      images: [{ url: image, alt: plato.nombre }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function RecetaPage({ params }) {
   const { slug } = await params;
   const indice = platos.findIndex((p) => p.slug === slug);

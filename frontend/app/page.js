@@ -4,6 +4,34 @@ import DetallesCelendin from "./home/DetallesCelendin";
 import PorQueVisitar from "./home/PorQueVisitar";
 import DatosRapidos from "./home/DatosRapidos";
 
+export const metadata = {
+  title: "Turismo en Celendín: naturaleza y tradición",
+  description:
+    "Planifica tu visita a Celendín, Cajamarca. Descubre sus paisajes, historia, cultura y tradiciones.",
+  keywords: [
+    "turismo en Celendín",
+    "qué hacer en Celendín",
+    "visitar Celendín",
+    "turismo en Cajamarca",
+    "lugares turísticos de Celendín",
+    "cultura y tradición de Celendín",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Turismo en Celendín: naturaleza y tradición",
+    description:
+      "Planifica tu visita a Celendín, Cajamarca. Descubre sus paisajes, historia, cultura y tradiciones.",
+    url: "/",
+    images: [{ url: "/fondocelendin.jpg", alt: "Paisaje de Celendín" }],
+  },
+  twitter: {
+    title: "Turismo en Celendín: naturaleza y tradición",
+    description:
+      "Planifica tu visita a Celendín, Cajamarca. Descubre sus paisajes, historia, cultura y tradiciones.",
+    images: ["/fondocelendin.jpg"],
+  },
+};
+
 export default function Home() {
   return (
     <main>

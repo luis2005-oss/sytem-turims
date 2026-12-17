@@ -7,6 +7,39 @@ import Cultura from "./components/Cultura";
 // Se regenera sola cada 30 s (y al instante cuando el admin guarda un cambio)
 export const revalidate = 30;
 
+export const metadata = {
+  title: "Historia y cultura de Celendín",
+  description:
+    "Conoce los orígenes, la fundación y las tradiciones culturales de Celendín, la Tierra del Sombrero y del Cielo Azul.",
+  keywords: [
+    "historia de Celendín",
+    "fundación de Celendín",
+    "cultura de Celendín",
+    "tradiciones de Celendín",
+    "Tierra del Sombrero y del Cielo Azul",
+    "historia de Cajamarca",
+  ],
+  alternates: { canonical: "/historia" },
+  openGraph: {
+    title: "Historia y cultura de Celendín",
+    description:
+      "Conoce los orígenes, la fundación y las tradiciones culturales de Celendín, la Tierra del Sombrero y del Cielo Azul.",
+    url: "/historia",
+    images: [
+      {
+        url: "/images/portadas/portadahistoria.jpg",
+        alt: "Historia de Celendín",
+      },
+    ],
+  },
+  twitter: {
+    title: "Historia y cultura de Celendín",
+    description:
+      "Conoce los orígenes, la fundación y las tradiciones culturales de Celendín, la Tierra del Sombrero y del Cielo Azul.",
+    images: ["/images/portadas/portadahistoria.jpg"],
+  },
+};
+
 export default function Historia() {
   return (
     <>

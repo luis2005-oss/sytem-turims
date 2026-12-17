@@ -12,6 +12,37 @@ export const metadata = {
   title: "Gastronomía de Celendín",
   description:
     "Conoce los platos típicos, productos regionales y dulces tradicionales de Celendín y Cajamarca.",
+  keywords: [
+    "gastronomía de Celendín",
+    "comida típica de Celendín",
+    "platos típicos de Celendín",
+    "gastronomía cajamarquina",
+    "caldo verde",
+    "cuy frito",
+    "chicharrón con mote",
+    "humitas y tamales",
+    "quesillo con miel",
+    "manjar blanco y rosquitas",
+  ],
+  alternates: { canonical: "/gastronomia" },
+  openGraph: {
+    title: "Gastronomía de Celendín",
+    description:
+      "Conoce los platos típicos, productos regionales y dulces tradicionales de Celendín y Cajamarca.",
+    url: "/gastronomia",
+    images: [
+      {
+        url: "/images/gastronomia/caldo verde.jpg",
+        alt: "Gastronomía tradicional de Celendín",
+      },
+    ],
+  },
+  twitter: {
+    title: "Gastronomía de Celendín",
+    description:
+      "Conoce los platos típicos, productos regionales y dulces tradicionales de Celendín y Cajamarca.",
+    images: ["/images/gastronomia/caldo verde.jpg"],
+  },
 };
 
 export default function GastronomiaPage() {
