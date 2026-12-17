@@ -1,4 +1,10 @@
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === "production" ? null : "http://localhost:4000");
+
+if (!BACKEND_URL) {
+  throw new Error("BACKEND_URL es obligatorio en producción.");
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -14,6 +20,8 @@ const nextConfig = {
   // El navegador llama a /api/... y Next lo reenvía al backend (Express).
   // Así la cookie de sesión es del mismo dominio y no hay problemas de CORS.
   async rewrites() {
+    if (!BACKEND_URL) return [];
+
     return [
       {
         source: "/api/:path*",

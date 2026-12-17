@@ -2,7 +2,9 @@ import Image from "next/image";
 import styles from "./Actividades.module.css";
 import { actividades as actividadesRespaldo } from "../data/actividadesData";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:4000");
 const IMAGEN_POR_DEFECTO = "/images/fiestas/fiestaspatronales.jpg";
 
 // Las tarjetas son las fiestas que el administrador publica en el panel (módulo Fiestas).
