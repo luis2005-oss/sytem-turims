@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./Receta.module.css";
 
+const esRemota = (src) => /^https?:\/\//.test(String(src || ""));
+
 export default function Receta({ plato, anterior, siguiente }) {
   return (
     <main className={styles.contenedor}>
@@ -23,6 +25,7 @@ export default function Receta({ plato, anterior, siguiente }) {
             sizes="(max-width: 768px) 100vw, 40vw"
             className={styles.imagen}
             priority
+            unoptimized={esRemota(plato.imagen)}
           />
         </div>
 

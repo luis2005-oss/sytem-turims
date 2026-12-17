@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import Image from "next/image";
 import styles from "./RecetaModal.module.css";
 
+const esRemota = (src) => /^https?:\/\//.test(String(src || ""));
+
 export default function RecetaModal({ plato, cerrar }) {
   useEffect(() => {
     const alPresionar = (e) => {
@@ -45,6 +47,7 @@ export default function RecetaModal({ plato, cerrar }) {
             fill
             sizes="(max-width: 700px) 100vw, 720px"
             className={styles.foto}
+            unoptimized={esRemota(plato.imagen)}
           />
           <span className={styles.categoria}>{plato.categoria}</span>
         </div>

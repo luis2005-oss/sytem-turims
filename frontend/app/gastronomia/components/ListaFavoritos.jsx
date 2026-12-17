@@ -1,14 +1,50 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { platos } from "../data/platosdata";
 import { useFavoritos } from "../hooks/useFavoritos";
 import BotonFavorito from "./BotonFavorito";
 import styles from "./ListaFavoritos.module.css";
 
+const esRemota = (src) => /^https?:\/\//.test(String(src || ""));
+
 export default function ListaFavoritos() {
   const { favoritos } = useFavoritos();
-  const lista = platos.filter((p) => favoritos.includes(p.slug));
+  const [platosPublicados, setPlatosPublicados] = useState([]);
+
+  useEffect(() => {
+    const cargar = async () => {
+      try {
+        const respuesta = await fetch("/api/public/contenido/recetas", {
+          cache: "no-store",
+        });
+        if (!respuesta.ok) return;
+        const contenido = await respuesta.json();
+        setPlatosPublicados(Array.isArray(contenido.data) ? contenido.data : []);
+      } catch {
+        setPlatosPublicados([]);
+      }
+    };
+
+    cargar();
+  }, []);
+
+  const publicadosNormalizados = platosPublicados.map((plato) => ({
+    ...plato,
+    slug: plato.slug,
+    imagen:
+      plato.imagenUrl ||
+      plato.imagen ||
+      "/images/gastronomia/caldo verde.jpg",
+  }));
+  const catalogo = [
+    ...platos,
+    ...publicadosNormalizados.filter(
+      (publicado) => !platos.some((local) => local.slug === publicado.slug),
+    ),
+  ];
+  const lista = catalogo.filter((plato) => favoritos.includes(plato.slug));
 
   return (
     <main className={styles.pagina}>
@@ -37,6 +73,7 @@ export default function ListaFavoritos() {
                     fill
                     sizes="(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className={styles.imagen}
+                    unoptimized={esRemota(plato.imagen)}
                   />
                   <BotonFavorito slug={plato.slug} variante="icono" />
                 </div>

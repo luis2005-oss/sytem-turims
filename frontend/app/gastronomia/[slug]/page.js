@@ -95,7 +95,16 @@ export default async function RecetaPage({ params }) {
     } else {
       plato = {
         ...registro,
+        slug: registro.slug || slug,
         imagen: registro.imagenUrl || "/images/gastronomia/caldo verde.jpg",
+        tiempo:
+          registro.tiempoPreparacion ||
+          registro.tiempo ||
+          "Tiempo no especificado",
+        porciones:
+          typeof registro.porciones === "number"
+            ? `${registro.porciones} porciones`
+            : registro.porciones || "Porciones no especificadas",
         ingredientes: Array.isArray(registro.ingredientes)
           ? registro.ingredientes
           : [],
